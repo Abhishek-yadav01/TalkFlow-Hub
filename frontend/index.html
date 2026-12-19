@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Collaborative Project Management</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-badge">&#9889;</span>
+      <span>TaskFlow</span>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-header">
+        <span>Projects</span>
+        <button class="icon-btn" title="New Project" onclick="openProjectModal()">+</button>
+      </div>
+      <div class="project-list" id="projectList"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="avatar" id="userAvatar" style="background:#2563eb;">U</div>
+      <div class="sidebar-user-info">
+        <strong id="userName">Loading...</strong>
+        <span id="userEmail"></span>
+      </div>
+      <button class="icon-btn" title="Sign Out" onclick="TF.logout()">&#10162;</button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="activeProjectTitle">Select or Create a Project</h1>
+        <span class="live-pill offline" id="liveStatus">Connecting</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="member-stack" id="memberStack"></div>
+        <button class="btn btn-outline btn-sm" id="inviteBtn" style="display:none;" onclick="openMemberModal()">+ Invite</button>
+        <button class="btn btn-primary btn-sm" id="newTaskBtn" style="display:none;" onclick="openTaskModal('todo')">+ New Task</button>
+        <button class="btn btn-danger btn-sm" id="deleteProjectBtn" style="display:none;" onclick="deleteActiveProject()">Delete</button>
+
+        <div class="notif-wrap">
+          <button class="notif-btn" id="notifBtn" onclick="toggleNotifications()" title="Notifications">
+            &#128276;
+            <span class="notif-badge" id="notifBadge">0</span>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-header">
+              <span>Notifications</span>
+              <button class="btn btn-outline btn-sm" onclick="markAllNotificationsRead()">Mark all read</button>
+            </div>
+            <div class="notif-list" id="notifList">
+              <div class="notif-item" style="color:var(--text-muted);">No notifications yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="board-wrap" id="boardWrap">
+      <div class="welcome-empty">
+        <h2>Welcome to TaskFlow!</h2>
+        <p>Create your first group project, invite teammates by email, assign tasks, and collaborate in real time.</p>
+        <button class="btn btn-primary" onclick="openProjectModal()">+ Create First Project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Project Modal -->
+  <div class="modal-overlay" id="projectModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Create New Project</h2>
+        <button class="modal-close" onclick="closeModal('projectModal')">&times;</button>
+      </div>
+      <form id="projectForm">
+        <div class="form-group">
+          <label for="projName">Project Name</label>
+          <input type="text" id="projName" required placeholder="e.g. Website Redesign Sprint" />
+        </div>
+        <div class="form-group">
+          <label for="projDesc">Description (Optional)</label>
+          <textarea id="projDesc" rows="2" placeholder="Goals or deliverables..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="projColor">Board Accent Color</label>
+          <select id="projColor">
+            <option value="#2563eb">Royal Blue</option>
+            <option value="#7c3aed">Electric Purple</option>
+            <option value="#059669">Emerald Green</option>
+            <option value="#d97706">Amber Orange</option>
+            <option value="#dc2626">Crimson Red</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Project</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Invite Member Modal -->
+  <div class="modal-overlay" id="memberModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Invite Teammate</h2>
+        <button class="modal-close" onclick="closeModal('memberModal')">&times;</button>
+      </div>
+      <form id="memberForm">
+        <div class="form-group">
+          <label for="memberEmail">Registered User Email</label>
+          <input type="email" id="memberEmail" required placeholder="teammate@example.com" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Add to Project</button>
+      </form>
+      <div style="margin-top:16px;">
+        <h4 style="font-size:0.84rem;color:var(--text-muted);margin-bottom:8px;">Current Members</h4>
+        <div id="memberModalList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Task Modal -->
+  <div class="modal-overlay" id="taskModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Create Task Card</h2>
+        <button class="modal-close" onclick="closeModal('taskModal')">&times;</button>
+      </div>
+      <form id="taskForm">
+        <div class="form-group">
+          <label for="taskTitle">Task Title</label>
+          <input type="text" id="taskTitle" required placeholder="e.g. Build login API endpoint" />
+        </div>
+        <div class="form-group">
+          <label for="taskDesc">Description</label>
+          <textarea id="taskDesc" rows="3" placeholder="Details, acceptance criteria..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskStatus">Column</label>
+            <select id="taskStatus">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskAssignee">Assign To</label>
+            <select id="taskAssignee">
+              <option value="">Unassigned</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="taskDueDate">Due Date</label>
+            <input type="date" id="taskDueDate" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Task</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Task Detail & Comments Modal -->
+  <div class="modal-overlay" id="taskDetailModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">Task Details</h2>
+        <button class="modal-close" onclick="closeModal('taskDetailModal')">&times;</button>
+      </div>
+      <form id="taskEditForm">
+        <input type="hidden" id="editTaskId" />
+        <div class="form-group">
+          <label for="editTitle">Title</label>
+          <input type="text" id="editTitle" required />
+        </div>
+        <div class="form-group">
+          <label for="editDesc">Description</label>
+          <textarea id="editDesc" rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editStatus">Status</label>
+            <select id="editStatus">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editPriority">Priority</label>
+            <select id="editPriority">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editAssignee">Assignee</label>
+            <select id="editAssignee"></select>
+          </div>
+          <div class="form-group">
+            <label for="editDueDate">Due Date</label>
+            <input type="date" id="editDueDate" />
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:space-between;">
+          <button type="button" class="btn btn-danger" onclick="handleDeleteTask()">Delete Task</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+
+      <div class="comments-section">
+        <h3>Team Comments</h3>
+        <div class="comments-list" id="commentsList"></div>
+        <form id="commentForm" style="display:flex;gap:8px;">
+          <input type="text" id="commentInput" required placeholder="Write a comment or update..." style="flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:8px;" />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
